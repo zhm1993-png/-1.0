@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import VariableProximity from './components/VariableProximity';
@@ -73,7 +73,6 @@ const projects = [
     year: '2019',
     place: '北京',
     size: '约 6000 ㎡',
-    sourcePage: 'PDF P13',
     role: '负责序厅整体空间设计及落地施工，配合艺术总监完成馆内及馆外二十余项艺术品深化落地对接。',
     image: archaeologyImage,
   },
@@ -83,7 +82,6 @@ const projects = [
     year: '2020-2022',
     place: '西安',
     size: '约 8000 ㎡',
-    sourcePage: 'PDF P20',
     role: '负责前期全案设计，后期深化设计及落地施工执行。项目获华鼎奖金奖。',
     image: xianImage,
   },
@@ -93,7 +91,6 @@ const projects = [
     year: '2022',
     place: '青岛',
     size: '品牌展厅',
-    sourcePage: 'PDF P32',
     role: '围绕“承古法匠心，传天下醇香”的展示主题，建立品牌精神、传统工艺与互动体验之间的空间叙事。',
     image: hujihuaImage,
   },
@@ -103,7 +100,6 @@ const projects = [
     year: '2021',
     place: '霸州',
     size: '展示空间提案',
-    sourcePage: 'PDF P40',
     role: '以地域文化、公共服务与沉浸式影像为线索，构建城市入口型文化展示空间。',
     image: bazhouImage,
   },
@@ -113,7 +109,6 @@ const projects = [
     year: '2018',
     place: '上海',
     size: '7 组艺术品',
-    sourcePage: 'PDF P44',
     role: '配合艺术家进行公共空间艺术品的设计建模、深化表达与渲染出图。',
     image: expoArtImage,
   },
@@ -123,7 +118,6 @@ const projects = [
     year: '2019',
     place: '大阪',
     size: '主题馆概念设计',
-    sourcePage: 'PDF P52',
     role: '以全球环境问题为议题，通过角色选择、数据反馈与沉浸场景建立具有游戏机制的展览体验。',
     image: osakaImage,
   },
@@ -133,7 +127,6 @@ const projects = [
     year: '2016',
     place: '北京',
     size: '展示设计实验',
-    sourcePage: 'PDF P60',
     role: '以胡同文化与城市旅游体验为研究对象，使用“砖”作为展示载体，探索街区记忆的参与式表达。',
     image: geneImage,
   },
@@ -167,17 +160,30 @@ const awards = [
 
 function ProximityTitle({ as: Tag = 'span', className = '', label, radius = 120 }) {
   const containerRef = useRef(null);
+  const [pulseKey, setPulseKey] = useState(0);
 
   return (
-    <Tag className={className} ref={containerRef}>
+    <Tag
+      className={`${className} proximity-title-container`}
+      ref={containerRef}
+      onClick={() => setPulseKey((key) => key + 1)}
+      tabIndex={0}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          setPulseKey((key) => key + 1);
+        }
+      }}
+    >
       <VariableProximity
         label={label}
         className="proximity-title"
-        fromFontVariationSettings="'wght' 620, 'opsz' 12"
+        fromFontVariationSettings="'wght' 400, 'opsz' 12"
         toFontVariationSettings="'wght' 1000, 'opsz' 48"
         containerRef={containerRef}
         radius={radius}
         falloff="gaussian"
+        pulseKey={pulseKey}
       />
     </Tag>
   );
@@ -196,8 +202,7 @@ function SectionHeading({ kicker, title, text }) {
 function ProjectImage({ project }) {
   return (
     <div className="project-visual">
-      <img src={project.image} alt={`${project.name} 项目图，来源 ${project.sourcePage}`} />
-      <span>{project.sourcePage}</span>
+      <img src={project.image} alt={`${project.name} 项目封面`} />
     </div>
   );
 }
@@ -296,7 +301,7 @@ function App() {
         <div className="shell">
           <SectionHeading
             kicker="Selected Works"
-            title="精选项目"
+            title="展陈项目"
           />
           <div className="project-grid">
             {projects.map((project) => (
@@ -307,7 +312,6 @@ function App() {
                     <span>{project.year}</span>
                     <span>{project.place}</span>
                     <span>{project.size}</span>
-                    <span>{project.sourcePage}</span>
                   </div>
                   <ProximityTitle as="h3" label={project.name} radius={120} />
                   <em>{project.english}</em>

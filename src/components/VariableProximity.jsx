@@ -15,7 +15,7 @@ function useAnimationFrame(callback) {
 }
 
 function useMousePositionRef(containerRef) {
-  const positionRef = useRef({ x: 0, y: 0 });
+  const positionRef = useRef({ x: Number.NEGATIVE_INFINITY, y: Number.NEGATIVE_INFINITY });
 
   useEffect(() => {
     const updatePosition = (x, y) => {
@@ -54,6 +54,7 @@ const VariableProximity = forwardRef((props, ref) => {
     falloff = 'linear',
     className = '',
     onClick,
+    pulseKey = 0,
     style,
     ...restProps
   } = props;
@@ -62,6 +63,7 @@ const VariableProximity = forwardRef((props, ref) => {
   const interpolatedSettingsRef = useRef([]);
   const mousePositionRef = useMousePositionRef(containerRef);
   const lastPositionRef = useRef({ x: null, y: null });
+  const pulseUntilRef = useRef(0);
 
   const parsedSettings = useMemo(() => {
     const parseSettings = (settingsStr) =>
@@ -100,11 +102,18 @@ const VariableProximity = forwardRef((props, ref) => {
     }
   };
 
+  useEffect(() => {
+    if (!pulseKey) return;
+    pulseUntilRef.current = performance.now() + 520;
+    lastPositionRef.current = { x: null, y: null };
+  }, [pulseKey]);
+
   useAnimationFrame(() => {
     if (!containerRef?.current) return;
     const containerRect = containerRef.current.getBoundingClientRect();
     const { x, y } = mousePositionRef.current;
-    if (lastPositionRef.current.x === x && lastPositionRef.current.y === y) return;
+    const pulseRemaining = Math.max(pulseUntilRef.current - performance.now(), 0);
+    if (lastPositionRef.current.x === x && lastPositionRef.current.y === y && pulseRemaining <= 0) return;
     lastPositionRef.current = { x, y };
 
     letterRefs.current.forEach((letterRef, index) => {
@@ -114,6 +123,19 @@ const VariableProximity = forwardRef((props, ref) => {
       const letterCenterX = rect.left + rect.width / 2 - containerRect.left;
       const letterCenterY = rect.top + rect.height / 2 - containerRect.top;
       const distance = calculateDistance(x, y, letterCenterX, letterCenterY);
+
+      if (pulseRemaining > 0) {
+        const pulseValue = Math.sin((pulseRemaining / 520) * Math.PI);
+        const nextSettings = parsedSettings
+          .map(({ axis, fromValue, toValue }) => {
+            const interpolatedValue = fromValue + (toValue - fromValue) * pulseValue;
+            if (axis === 'wght') letterRef.style.fontWeight = interpolatedValue;
+            return `'${axis}' ${interpolatedValue}`;
+          })
+          .join(', ');
+        letterRef.style.fontVariationSettings = nextSettings;
+        return;
+      }
 
       if (distance >= radius) {
         letterRef.style.fontVariationSettings = fromFontVariationSettings;
